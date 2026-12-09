@@ -6,7 +6,6 @@ CREATE SCHEMA IF NOT EXISTS core;
 SET search_path TO core;
 DROP TABLE IF EXISTS "payments";
 DROP TABLE IF EXISTS "order_items";
-DROP TABLE IF EXISTS "order_items";
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS "orders";
@@ -16,7 +15,7 @@ DROP TYPE IF EXISTS product_statuses;
 DROP TYPE IF EXISTS "customer_status";
 DROP TYPE IF EXISTS "order_statuses";
 DROP TYPE IF EXISTS "sales_channel";
-DROP FUNCTION IF EXISTS check_payment_date();
+DROP FUNCTION IF EXISTS core.check_payment_date();
 DROP TYPE IF EXISTS "payment_statuses";
 DROP TYPE IF EXISTS "payment_methods";
 
@@ -113,12 +112,12 @@ CREATE TABLE "payments" (
     FOREIGN KEY ("order_id") REFERENCES "orders" ("id")
 );
 
-CREATE FUNCTION check_payment_date() RETURNS TRIGGER AS $$
+CREATE FUNCTION core.check_payment_date() RETURNS TRIGGER AS $$
     DECLARE
     v_order_date TIMESTAMPTZ;
         BEGIN
         SELECT "order_date" INTO v_order_date
-        FROM "orders"
+        FROM core."orders"
         WHERE "id" = NEW."order_id";
 
         IF NEW."payment_date" < v_order_date THEN
@@ -132,12 +131,21 @@ CREATE FUNCTION check_payment_date() RETURNS TRIGGER AS $$
 
 CREATE TRIGGER "trg_payments_check_date"
     BEFORE INSERT OR UPDATE OF "payment_date" ON "payments"
-    FOR EACH ROW EXECUTE FUNCTION "check_payment_date"();
+    FOR EACH ROW EXECUTE FUNCTION core."check_payment_date"();
 
 -- TODO: indexes and verification queries
-CREATE INDEX IF NOT EXISTS "category_id" ON "categories" ("id");
-CREATE INDEX IF NOT EXISTS "customer_id" ON "customers" ("id");
-CREATE INDEX IF NOT EXISTS "product_id" ON "products" ("id");
-CREATE INDEX IF NOT EXISTS "order_id" ON "orders" ("id");
-CREATE INDEX IF NOT EXISTS "order_item_id" ON "orders" ("id");
-CREATE INDEX IF NOT EXISTS "payment_id" ON "payments" ("id");
+CREATE INDEX IF NOT EXISTS idx_products_category_id   ON products (category_id);
+CREATE INDEX IF NOT EXISTS idx_orders_customer_id     ON orders (customer_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id   ON order_items (order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON order_items (product_id);
+CREATE INDEX IF NOT EXISTS idx_payments_order_id      ON payments (order_id);
+CREATE INDEX IF NOT EXISTS idx_orders_order_date      ON orders (order_date);
+
+SELECT count(*) FROM information_schema.tables
+WHERE table_schema='core' AND table_type='BASE TABLE';
+
+SELECT conrelid::regclass AS bang_con, confrelid::regclass AS bang_cha, conname
+FROM pg_constraint WHERE contype='f' AND connamespace='core'::regnamespace;
+
+INSERT INTO core.products (id, category_id, product_name, product_price, cost_price, source_system, updated_at)
+VALUES ('PRD000001','CAT999','Test',100,50,'manual',NOW());
