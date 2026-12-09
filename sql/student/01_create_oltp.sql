@@ -4,6 +4,8 @@
 
 CREATE SCHEMA IF NOT EXISTS core;
 SET search_path TO core;
+DROP TABLE IF EXISTS "payments";
+DROP TABLE IF EXISTS "order_items";
 DROP TABLE IF EXISTS "order_items";
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS categories;
@@ -14,6 +16,9 @@ DROP TYPE IF EXISTS product_statuses;
 DROP TYPE IF EXISTS "customer_status";
 DROP TYPE IF EXISTS "order_statuses";
 DROP TYPE IF EXISTS "sales_channel";
+DROP FUNCTION IF EXISTS check_payment_date();
+DROP TYPE IF EXISTS "payment_statuses";
+DROP TYPE IF EXISTS "payment_methods";
 
 -- TODO: categories
 CREATE TABLE IF NOT EXISTS "categories" (
@@ -128,4 +133,11 @@ CREATE FUNCTION check_payment_date() RETURNS TRIGGER AS $$
 CREATE TRIGGER "trg_payments_check_date"
     BEFORE INSERT OR UPDATE OF "payment_date" ON "payments"
     FOR EACH ROW EXECUTE FUNCTION "check_payment_date"();
+
 -- TODO: indexes and verification queries
+CREATE INDEX IF NOT EXISTS "category_id" ON "categories" ("id");
+CREATE INDEX IF NOT EXISTS "customer_id" ON "customers" ("id");
+CREATE INDEX IF NOT EXISTS "product_id" ON "products" ("id");
+CREATE INDEX IF NOT EXISTS "order_id" ON "orders" ("id");
+CREATE INDEX IF NOT EXISTS "order_item_id" ON "orders" ("id");
+CREATE INDEX IF NOT EXISTS "payment_id" ON "payments" ("id");
