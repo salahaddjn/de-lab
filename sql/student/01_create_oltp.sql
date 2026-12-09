@@ -4,11 +4,12 @@
 
 CREATE SCHEMA IF NOT EXISTS core;
 SET search_path TO core;
-
+DROP TABLE IF EXISTS "order_items";
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS categories;
-DROP TABLE IF EXISTS customers;
 DROP TABLE IF EXISTS "orders";
+DROP TABLE IF EXISTS customers;
+
 DROP TYPE IF EXISTS product_statuses;
 DROP TYPE IF EXISTS "customer_status";
 DROP TYPE IF EXISTS "order_statuses";
@@ -47,7 +48,7 @@ CREATE TABLE IF NOT EXISTS "products" (
     "id" VARCHAR(10) NOT NULL PRIMARY KEY,
     "category_id" VARCHAR(10) NOT NULL,
     "product_name" VARCHAR(50) NOT NULL,
-    "selling_price" NUMERIC(14, 2) NOT NULL CHECK ("selling_price" >= 0),
+    "product_price" NUMERIC(14, 2) NOT NULL CHECK ("product_price" >= 0),
     "cost_price" NUMERIC(14, 2) NOT NULL CHECK ("cost_price" >= 0),
     "product_status" product_statuses NOT NULL DEFAULT 'active',
     "source_system" VARCHAR(64) NOT NULL,
@@ -76,11 +77,20 @@ CREATE TABLE IF NOT EXISTS "orders" (
 
 
 -- TODO: order_items
-CREATE TABLE (
+CREATE TABLE IF NOT EXISTS "order_items" (
     "id" VARCHAR(11) NOT NULL PRIMARY KEY,
     "order_id" VARCHAR(10) NOT NULL,
     "product_id" VARCHAR(10) NOT NULL,
-    "quantity" INT
-)
+    "quantity" INT NOT NULL CHECK("quantity" > 0),
+    "selling_price" NUMERIC(14, 2) NOT NULL CHECK ("selling_price" >= 0),
+    "discount" NUMERIC(14, 2) NOT NULL CHECK ("discount" <= "selling_price" * "quantity" AND "discount" >= 0),
+    "source_system" VARCHAR(64) NOT NULL,
+    "ingested_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "updated_at" TIMESTAMPTZ NOT NULL,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    FOREIGN KEY ("order_id") REFERENCES "orders" ("id"),
+    FOREIGN KEY ("product_id") REFERENCES "products" ("id")
+);
+
 -- TODO: payments
 -- TODO: indexes and verification queries

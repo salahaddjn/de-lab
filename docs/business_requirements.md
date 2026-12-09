@@ -1,7 +1,9 @@
 # Business Requirements – E-commerce Data Platform
 
 ## Bối cảnh
-Doanh nghiệp vận hành một nền tảng E-commerce đa danh mục. Dữ liệu phát sinh từ hệ thống khách hàng, catalog sản phẩm, đơn hàng và thanh toán. Nhóm Data Engineering phải xây dựng nền tảng dữ liệu có thể phục vụ báo cáo kinh doanh hằng ngày và tiếp nhận dữ liệu mới tự động.
+Doanh nghiệp vận hành một nền tảng E-commerce đa danh mục.
+Dữ liệu phát sinh từ hệ thống khách hàng, catalog sản phẩm, đơn hàng và thanh toán.
+Nhóm Data Engineering phải xây dựng nền tảng dữ liệu có thể phục vụ báo cáo kinh doanh hằng ngày và tiếp nhận dữ liệu mới tự động.
 
 ## Nghiệp vụ chính
 1. Mỗi khách hàng có một `customer_id` duy nhất; email hợp lệ và không trùng trong tập dữ liệu chuẩn.
