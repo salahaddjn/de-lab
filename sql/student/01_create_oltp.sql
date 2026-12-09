@@ -35,7 +35,7 @@ CREATE TABLE "customers" (
     "source_system" VARCHAR(64) NOT NULL,
     "ingested_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "updated_at" TIMESTAMPTZ NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT NOT NULL DEFAULT NOW()
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 
