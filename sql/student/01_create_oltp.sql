@@ -93,4 +93,39 @@ CREATE TABLE IF NOT EXISTS "order_items" (
 );
 
 -- TODO: payments
+CREATE TYPE "payment_statuses" AS ENUM ('pending', 'success', 'failed', 'refunded');
+CREATE TYPE "payment_methods" AS ENUM ('cash', 'bank_transfer', 'card', 'e_wallet');
+CREATE TABLE "payments" (
+    "id" VARCHAR(10) NOT NULL PRIMARY KEY,
+    "order_id" VARCHAR(10) NOT NULL,
+    "payment_date" TIMESTAMPTZ NOT NULL,
+    "payment_method" "payment_methods" NOT NULL,
+    "payment_status" "payment_statuses" NOT NULL,
+    "source_system" VARCHAR(64) NOT NULL,
+    "ingested_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "updated_at" TIMESTAMPTZ NOT NULL,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    FOREIGN KEY ("order_id") REFERENCES "orders" ("id")
+);
+
+CREATE FUNCTION check_payment_date() RETURNS TRIGGER AS $$
+    DECLARE
+    v_order_date TIMESTAMPTZ;
+        BEGIN
+        SELECT "order_date" INTO v_order_date
+        FROM "orders"
+        WHERE "id" = NEW."order_id";
+
+        IF NEW."payment_date" < v_order_date THEN
+            RAISE EXCEPTION 'payment_date must not be earlier than order_date of order %', NEW."order_id"
+                USING ERRCODE = 'check_violation';
+        END IF;
+
+        RETURN NEW;
+        END;
+    $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "trg_payments_check_date"
+    BEFORE INSERT OR UPDATE OF "payment_date" ON "payments"
+    FOR EACH ROW EXECUTE FUNCTION "check_payment_date"();
 -- TODO: indexes and verification queries
