@@ -147,5 +147,7 @@ WHERE table_schema='core' AND table_type='BASE TABLE';
 SELECT conrelid::regclass AS bang_con, confrelid::regclass AS bang_cha, conname
 FROM pg_constraint WHERE contype='f' AND connamespace='core'::regnamespace;
 
+BEGIN;
 INSERT INTO core.products (id, category_id, product_name, product_price, cost_price, source_system, updated_at)
 VALUES ('PRD000001','CAT999','Test',100,50,'manual',NOW());
+ROLLBACK;

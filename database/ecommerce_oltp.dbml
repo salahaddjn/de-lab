@@ -1,0 +1,139 @@
+// ERD E-commerce OLTP - schema core (PostgreSQL)
+Project ecommerce_oltp {
+  database_type: 'PostgreSQL'
+  Note: 'Lab 1 - OLTP normalized, schema core'
+}
+
+Enum core.customer_status {
+  active
+  inactive
+}
+
+Enum core.product_statuses {
+  active
+  inactive
+  discontinued
+}
+
+Enum core.order_statuses {
+  pending
+  confirmed
+  completed
+  shipped
+  cancelled
+}
+
+Enum core.sales_channel {
+  web
+  mobile_app
+  social
+}
+
+Enum core.payment_statuses {
+  pending
+  success
+  failed
+  refunded
+}
+
+Enum core.payment_methods {
+  cash
+  bank_transfer
+  card
+  e_wallet
+}
+
+Table core.categories {
+  id varchar(10) [pk, note: 'CAT001']
+  category_name varchar(50) [not null, unique]
+  source_system varchar(64) [not null]
+  ingested_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table core.customers {
+  id varchar(10) [pk, note: 'CUS000001']
+  first_name varchar(32) [not null]
+  last_name varchar(32) [not null]
+  email varchar(64) [not null, unique]
+  status core.customer_status [not null, default: 'active']
+  source_system varchar(64) [not null]
+  ingested_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table core.products {
+  id varchar(10) [pk, note: 'PRD000001']
+  category_id varchar(10) [not null]
+  product_name varchar(50) [not null]
+  product_price numeric(14,2) [not null, note: 'CHECK >= 0']
+  cost_price numeric(14,2) [not null, note: 'CHECK >= 0']
+  product_status core.product_statuses [not null, default: 'active']
+  source_system varchar(64) [not null]
+  ingested_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    category_id [name: 'idx_products_category_id']
+  }
+}
+
+Table core.orders {
+  id varchar(10) [pk, note: 'ORD000001']
+  customer_id varchar(10) [not null]
+  order_date timestamptz [not null]
+  status core.order_statuses [not null]
+  channel core.sales_channel [not null]
+  source_system varchar(64) [not null]
+  ingested_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    customer_id [name: 'idx_orders_customer_id']
+    order_date [name: 'idx_orders_order_date']
+  }
+}
+
+Table core.order_items {
+  id varchar(11) [pk, note: 'ITM00000001']
+  order_id varchar(10) [not null]
+  product_id varchar(10) [not null]
+  quantity int [not null, note: 'CHECK > 0']
+  selling_price numeric(14,2) [not null, note: 'CHECK >= 0']
+  discount numeric(14,2) [not null, note: 'CHECK 0 <= discount <= selling_price * quantity']
+  source_system varchar(64) [not null]
+  ingested_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    order_id [name: 'idx_order_items_order_id']
+    product_id [name: 'idx_order_items_product_id']
+  }
+}
+
+Table core.payments {
+  id varchar(10) [pk, note: 'PAY000001']
+  order_id varchar(10) [not null]
+  payment_date timestamptz [not null, note: 'Trigger: payment_date >= orders.order_date']
+  payment_method core.payment_methods [not null]
+  payment_status core.payment_statuses [not null]
+  source_system varchar(64) [not null]
+  ingested_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    order_id [name: 'idx_payments_order_id']
+  }
+}
+
+Ref: core.products.category_id > core.categories.id
+Ref: core.orders.customer_id > core.customers.id
+Ref: core.order_items.order_id > core.orders.id
+Ref: core.order_items.product_id > core.products.id
+Ref: core.payments.order_id > core.orders.id
